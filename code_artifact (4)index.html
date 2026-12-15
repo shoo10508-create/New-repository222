@@ -1,0 +1,2278 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>中國旅遊整體預算 & 多日飯店圖文規劃器</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-20 bg-slate-50 text-slate-900">
+
+  <!-- Toast Notification -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-2xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-xl border border-slate-700 transition-all">
+    <span id="toastMessage">已自動儲存</span>
+  </div>
+
+  <!-- Top Header (Scrollable so mobile screens keep maximum reading height) -->
+  <header class="bg-white border-b border-slate-200 pt-3">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-500 to-indigo-600 flex items-center justify-center text-white shadow-sm shrink-0 mt-0.5">
+          <span data-icon="compass" class="inline-flex"></span>
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2 mb-1">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200">
+              中國旅遊規劃器
+            </span>
+            <span id="storageStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              <span>大容量自動儲存中</span>
+            </span>
+          </div>
+          <input
+            id="tripTitleInput"
+            type="text"
+            value="上海＋杭州 5天4夜江南之旅"
+            aria-label="行程總標題"
+            class="w-full text-lg sm:text-xl font-black text-slate-900 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-teal-500 focus:outline-none py-0.5 transition"
+          />
+        </div>
+      </div>
+
+      <!-- Action Toolbar -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="exportTripPDF()" class="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 rounded-xl shadow-xs transition" title="產生完整圖文行程與預算 PDF 旅遊手冊">
+          <span data-icon="file-text" class="inline-flex"></span>
+          <span>匯出 PDF</span>
+        </button>
+
+        <button type="button" onclick="copyShareableUrl()" class="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 text-xs font-bold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-xl transition" title="將所有行程與金額打包成專屬網址，存成書籤或傳到 LINE 永不遺失">
+          <span data-icon="link" class="inline-flex"></span>
+          <span>複製永久連結</span>
+        </button>
+
+        <button type="button" onclick="exportBackupJSON()" class="inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-3 sm:py-2 text-xs font-medium text-slate-700 bg-stone-100 hover:bg-stone-200 rounded-xl transition" title="下載 JSON 原始備份檔">
+          <span data-icon="download" class="inline-flex"></span>
+          <span>匯出備份</span>
+        </button>
+
+        <label class="inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-3 sm:py-2 text-xs font-medium text-slate-700 bg-stone-100 hover:bg-stone-200 rounded-xl cursor-pointer transition" title="從 JSON 備份檔還原">
+          <span data-icon="upload" class="inline-flex"></span>
+          <span>匯入還原</span>
+          <input type="file" accept=".json,application/json" onchange="importBackupJSON(event)" class="hidden" />
+        </label>
+
+        <button type="button" onclick="openConfirmModal('clear')" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition">
+          <span>清空自訂</span>
+        </button>
+
+        <button type="button" onclick="openConfirmModal('demo')" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition">
+          <span>載入示範</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Compact Sticky Section Navigator (44px single row) -->
+  <nav class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-2xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-11 flex items-center gap-2 overflow-x-auto no-scrollbar">
+      <a href="#section-budget" class="shrink-0 px-3 py-1 rounded-full text-xs font-bold bg-teal-600 text-white hover:bg-teal-700 transition">1. 總預算</a>
+      <a href="#section-fixed" class="shrink-0 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">2. 機票</a>
+      <a href="#section-hotels" class="shrink-0 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">3. 飯店</a>
+      <a href="#section-charter" class="shrink-0 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">4. 包車</a>
+      <a href="#section-itinerary" class="shrink-0 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">5. 行程</a>
+    </div>
+  </nav>
+
+  <!-- Main Content Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-6 space-y-8">
+
+    <!-- =====================================================================
+         SECTION 1: OVERALL BUDGET DASHBOARD
+    ====================================================================== -->
+    <section id="section-budget" class="scroll-mt-14 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-lg sm:text-xl font-black text-slate-900 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-teal-100 text-teal-700 inline-flex items-center justify-center text-sm font-black">1</span>
+            <span>整體總預算儀表板（CNY ⇄ TWD 雙向統計）</span>
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">自動彙整機票、多日飯店、包車與每日行程花費，支援自訂匯率與人數分攤</p>
+        </div>
+
+        <!-- Global Controls: Exchange Rate, Travelers, 3% Fee Toggle -->
+        <div class="flex flex-wrap items-center gap-2 bg-white p-2 rounded-2xl border border-slate-200 shadow-2xs">
+          <label class="flex items-center gap-1.5 text-xs font-medium text-slate-600 px-2">
+            <span>1 CNY =</span>
+            <input id="exchangeRateInput" type="number" step="0.01" min="0.1" value="5.00" onchange="updateGlobalSettings()" class="w-16 px-2 py-1 text-xs font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:border-teal-500" />
+            <span>TWD</span>
+          </label>
+          <span class="text-slate-300">|</span>
+          <label class="flex items-center gap-1.5 text-xs font-medium text-slate-600 px-2">
+            <span>分攤人數</span>
+            <input id="travelerCountInput" type="number" min="1" max="50" value="4" onchange="updateGlobalSettings()" class="w-12 px-2 py-1 text-xs font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:border-teal-500" />
+            <span>人</span>
+          </label>
+          <span class="text-slate-300">|</span>
+          <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 px-2 cursor-pointer select-none" title="支付寶或微信綁台灣信用卡，單筆超過 ¥200 自動加計 3% 平台手續費">
+            <input id="includeFeeCheckbox" type="checkbox" checked onchange="updateGlobalSettings()" class="rounded text-teal-600 focus:ring-teal-500" />
+            <span>逾 ¥200 計 3% 手續費</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 4 Core Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Card 1: Total Budget -->
+        <div class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between text-xs text-slate-300 font-medium">
+            <span>整趟預估總花費</span>
+            <span class="px-2 py-0.5 rounded-full bg-white/10 text-teal-300 font-semibold">全項目加總</span>
+          </div>
+          <div id="totalTwdDisplay" class="text-2xl sm:text-3xl font-black tracking-tight mt-2">NT$ 0</div>
+          <div id="totalCnyDisplay" class="text-sm font-semibold text-teal-300 mt-1">折合人民幣 ¥ 0</div>
+          <div id="feeSummaryNote" class="text-[11px] text-slate-400 mt-2">含支付寶/微信逾 ¥200 手續費：NT$ 0</div>
+        </div>
+
+        <!-- Card 2: Per Person Cost -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-2xs">
+          <div class="flex items-center justify-between text-xs text-slate-500 font-medium">
+            <span>平均每人分攤</span>
+            <span id="perPersonBadge" class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-bold">4 人均分</span>
+          </div>
+          <div id="perPersonTwdDisplay" class="text-2xl sm:text-3xl font-black text-indigo-700 tracking-tight mt-2">NT$ 0</div>
+          <div id="perPersonCnyDisplay" class="text-sm font-semibold text-slate-600 mt-1">折合人民幣 ¥ 0 / 人</div>
+          <div class="text-[11px] text-slate-400 mt-2">含機票、住宿、包車與每日景點</div>
+        </div>
+
+        <!-- Card 3: Category Breakdown Progress -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-2xs flex flex-col justify-between">
+          <div class="text-xs font-bold text-slate-700 mb-2">四大類別花費佔比</div>
+          <div id="categoryBreakdownList" class="space-y-2 text-xs">
+            <!-- Dynamically rendered -->
+          </div>
+        </div>
+
+        <!-- Card 4: Quick Currency Converter -->
+        <div class="bg-teal-50/70 rounded-2xl p-5 border border-teal-200 shadow-2xs flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-teal-900">隨手匯率秒換算</span>
+            <button type="button" onclick="clearQuickConverter()" class="text-[11px] font-semibold text-teal-700 hover:underline">清除</button>
+          </div>
+          <div class="space-y-2 mt-2">
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-teal-700">¥ CNY</span>
+              <input id="quickCnyInput" type="number" placeholder="輸入人民幣" oninput="handleQuickConvert('CNY')" class="w-full pl-14 pr-3 py-1.5 text-sm font-bold bg-white border border-teal-300 rounded-xl focus:outline-none focus:border-teal-600" />
+            </div>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-600">NT$</span>
+              <input id="quickTwdInput" type="number" placeholder="輸入台幣" oninput="handleQuickConvert('TWD')" class="w-full pl-14 pr-3 py-1.5 text-sm font-bold bg-white border border-teal-300 rounded-xl focus:outline-none focus:border-teal-600" />
+            </div>
+          </div>
+          <div class="text-[11px] text-teal-800 mt-2">逛街、點餐或買伴手禮即時試算</div>
+        </div>
+      </div>
+
+      <!-- Payment Method Summary Bar -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-2xs">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-3">
+          <div class="text-xs sm:text-sm font-bold text-slate-800">付款方式總覽條（出國前換匯 ＆ 刷卡額度準備）</div>
+          <div class="text-xs text-slate-500">精準統計需兌換多少人民幣現金，以及台灣信用卡刷卡總額</div>
+        </div>
+        <div id="paymentSummaryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <!-- Dynamically rendered -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 2: FLIGHTS & FIXED PRE-TRIP EXPENSES
+    ====================================================================== -->
+    <section id="section-fixed" class="scroll-mt-14 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg sm:text-xl font-black text-slate-900 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 inline-flex items-center justify-center text-sm font-black">2</span>
+            <span>機票與行前固定大項</span>
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">管理來回機票、台胞證簽證、漫遊網卡與旅遊保險</p>
+        </div>
+        <button type="button" onclick="openFixedModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 rounded-xl shadow-2xs transition">
+          <span data-icon="plus" class="inline-flex"></span>
+          <span>新增機票 / 固定項目</span>
+        </button>
+      </div>
+
+      <div id="fixedItemsList" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <!-- Dynamically rendered -->
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 3: MULTI-DAY HOTELS & ROOM PHOTO GALLERY
+    ====================================================================== -->
+    <section id="section-hotels" class="scroll-mt-14 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg sm:text-xl font-black text-slate-900 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 inline-flex items-center justify-center text-sm font-black">3</span>
+            <span>多日飯店圖文管理（幾晚 × 幾間 ＆ 房型照片）</span>
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">上傳訂房網房間截圖或照片，直接加減「住幾晚 × 訂幾間」並檢視一晚一間單價</p>
+        </div>
+        <button type="button" onclick="openHotelModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-2xs transition">
+          <span data-icon="plus" class="inline-flex"></span>
+          <span>新增住宿飯店</span>
+        </button>
+      </div>
+
+      <div id="hotelsGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Dynamically rendered -->
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 4: CHARTER CAR & AIRPORT TRANSFER
+    ====================================================================== -->
+    <section id="section-charter" class="scroll-mt-14 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg sm:text-xl font-black text-slate-900 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-800 inline-flex items-center justify-center text-sm font-black">4</span>
+            <span>包車 ＆ 專車接送費用試算</span>
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">獨立試算跨城包車日租或機場商務車接送，自動計入總預算與人均分攤</p>
+        </div>
+        <button type="button" onclick="openCharterModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-xl shadow-2xs transition">
+          <span data-icon="plus" class="inline-flex"></span>
+          <span>新增包車 / 接送</span>
+        </button>
+      </div>
+
+      <div id="charterItemsList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Dynamically rendered -->
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 5: DAILY ITINERARY & ROUTE ORDER
+    ====================================================================== -->
+    <section id="section-itinerary" class="scroll-mt-14 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg sm:text-xl font-black text-slate-900 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 inline-flex items-center justify-center text-sm font-black">5</span>
+            <span>每日行程與順路路線規劃</span>
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">自動連動當晚入住飯店，支援上下調整景點順序、預約狀態標記與高德地圖一鍵導航</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="addDayTab()" class="inline-flex items-center gap-1 px-3 py-2 text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition">
+            <span>＋ 新增一天</span>
+          </button>
+          <button type="button" onclick="openSpotModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-2xs transition">
+            <span data-icon="plus" class="inline-flex"></span>
+            <span>新增當日景點</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Day Selector Tabs -->
+      <div id="dayTabsContainer" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <!-- Dynamically rendered -->
+      </div>
+
+      <!-- Active Day Content Card -->
+      <div id="activeDayContainer" class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4 sm:p-6 space-y-5">
+        <!-- Dynamically rendered -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =====================================================================
+       MODAL 1: HOTEL ADD / EDIT MODAL
+  ====================================================================== -->
+  <div id="hotelModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+        <h3 id="hotelModalTitle" class="text-lg font-black text-slate-900">新增住宿飯店</h3>
+        <button type="button" onclick="closeHotelModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">✕</button>
+      </div>
+
+      <form id="hotelForm" onsubmit="saveHotelForm(event)" class="space-y-4 mt-4">
+        <input type="hidden" id="hotelEditId" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">飯店名稱 *</label>
+            <input id="hotelNameInput" type="text" required placeholder="例如：上海外灘景觀設計酒店" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">城市 / 地鐵站位置</label>
+            <input id="hotelCityInput" type="text" placeholder="例如：上海 · 南京東路地鐵站" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">預訂房型名稱</label>
+            <input id="hotelRoomTypeInput" type="text" placeholder="例如：外灘江景大床房（含雙早）" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">入住晚次標籤</label>
+            <input id="hotelNightRangeInput" type="text" placeholder="例如：第 1～2 晚（共 2 晚）" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <!-- Nights x Rooms & Dual Price Sync -->
+        <div class="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-4 space-y-3">
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">計價幣別</label>
+              <select id="hotelCurrencyInput" onchange="syncHotelPriceFields('unit')" class="w-full px-3 py-2 text-sm font-bold bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500">
+                <option value="TWD">台幣 (TWD)</option>
+                <option value="CNY">人民幣 (CNY)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">入住晚數</label>
+              <input id="hotelNightsInput" type="number" min="1" max="60" value="2" oninput="syncHotelPriceFields('unit')" class="w-full px-3 py-2 text-sm font-bold bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">預訂間數</label>
+              <input id="hotelRoomsInput" type="number" min="1" max="30" value="2" oninput="syncHotelPriceFields('unit')" class="w-full px-3 py-2 text-sm font-bold bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-indigo-900 mb-1">一晚一間單價（自動連動）</label>
+              <input id="hotelUnitPriceInput" type="number" step="0.01" min="0" value="3650" oninput="syncHotelPriceFields('unit')" class="w-full px-3 py-2 text-sm font-black text-indigo-900 bg-white border border-indigo-300 rounded-xl focus:outline-none focus:border-indigo-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-800 mb-1">全部總房價（晚數 × 間數）</label>
+              <input id="hotelTotalPriceInput" type="number" step="0.01" min="0" value="14600" oninput="syncHotelPriceFields('total')" class="w-full px-3 py-2 text-sm font-black text-slate-900 bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-600" />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">付款方式</label>
+            <select id="hotelPaymentInput" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500">
+              <option value="credit_tw">💳 信用卡（台灣刷卡）</option>
+              <option value="mobile_cn">📱 支付寶 / 微信（綁台灣卡）</option>
+              <option value="cash_cny">💵 人民幣現金（到店現付）</option>
+              <option value="cash_twd">🏦 台幣現金 / 轉帳</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">交通與特色備註</label>
+            <input id="hotelNotesInput" type="text" placeholder="例如：地鐵站步行 5 分鐘，含雙人早餐" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <!-- Room Photos Upload & URL Section -->
+        <div class="border border-slate-200 rounded-2xl p-4 space-y-3 bg-slate-50">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-800">房間照片集（自動壓縮最佳化，可放多張）</span>
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl cursor-pointer transition">
+              <span>📷 上傳房間截圖 / 照片</span>
+              <input type="file" accept="image/*" multiple onchange="handleHotelPhotoUpload(event)" class="hidden" />
+            </label>
+          </div>
+
+          <div class="flex gap-2">
+            <input id="hotelPhotoUrlInput" type="url" placeholder="或貼上訂房網圖片網址 (https://...)" class="flex-1 px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500" />
+            <button type="button" onclick="addHotelPhotoByUrl()" class="px-3 py-1.5 text-xs font-bold text-indigo-700 bg-indigo-100 hover:bg-indigo-200 rounded-xl transition">加入網址</button>
+          </div>
+
+          <div id="hotelModalPhotoPreviewGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-1">
+            <!-- Dynamically rendered thumbnails -->
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+          <button type="button" onclick="closeHotelModal()" class="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">取消</button>
+          <button type="submit" class="px-5 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-xs">儲存飯店資料</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 2: FIXED ITEM (FLIGHT / VISA) MODAL
+  ====================================================================== -->
+  <div id="fixedModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+        <h3 id="fixedModalTitle" class="text-lg font-black text-slate-900">新增機票 / 固定項目</h3>
+        <button type="button" onclick="closeFixedModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700">✕</button>
+      </div>
+      <form id="fixedForm" onsubmit="saveFixedForm(event)" class="space-y-4 mt-4">
+        <input type="hidden" id="fixedEditId" />
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">項目名稱 *</label>
+          <input id="fixedNameInput" type="text" required placeholder="例如：台北桃園 ⇄ 上海浦東 來回機票" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-sky-500" />
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">幣別</label>
+            <select id="fixedCurrencyInput" class="w-full px-3 py-2 text-sm font-bold bg-white border border-slate-300 rounded-xl">
+              <option value="TWD">台幣 (TWD)</option>
+              <option value="CNY">人民幣 (CNY)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">單價</label>
+            <input id="fixedUnitPriceInput" type="number" step="0.01" min="0" required value="9500" class="w-full px-3 py-2 text-sm font-bold border border-slate-300 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">人數 / 數量</label>
+            <input id="fixedQtyInput" type="number" min="1" max="50" required value="4" class="w-full px-3 py-2 text-sm font-bold border border-slate-300 rounded-xl" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">付款方式</label>
+            <select id="fixedPaymentInput" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl">
+              <option value="credit_tw">💳 信用卡（台灣刷卡）</option>
+              <option value="mobile_cn">📱 支付寶 / 微信（綁台灣卡）</option>
+              <option value="cash_cny">💵 人民幣現金</option>
+              <option value="cash_twd">🏦 台幣現金 / 轉帳</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">備註說明</label>
+            <input id="fixedNoteInput" type="text" placeholder="例如：長榮航空早去晚回含 23kg 行李" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+          <button type="button" onclick="closeFixedModal()" class="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 rounded-xl">取消</button>
+          <button type="submit" class="px-5 py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 rounded-xl">儲存項目</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 3: CHARTER CAR MODAL
+  ====================================================================== -->
+  <div id="charterModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+        <h3 id="charterModalTitle" class="text-lg font-black text-slate-900">新增包車 / 專車接送</h3>
+        <button type="button" onclick="closeCharterModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700">✕</button>
+      </div>
+      <form id="charterForm" onsubmit="saveCharterForm(event)" class="space-y-4 mt-4">
+        <input type="hidden" id="charterEditId" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">包車路線 / 服務名稱 *</label>
+            <input id="charterNameInput" type="text" required placeholder="例如：杭州西湖＋烏鎮一日包車" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">車型規格</label>
+            <input id="charterVehicleInput" type="text" placeholder="例如：7人座別克 GL8 商務車" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">幣別</label>
+            <select id="charterCurrencyInput" class="w-full px-3 py-2 text-sm font-bold bg-white border border-slate-300 rounded-xl">
+              <option value="CNY">人民幣 (CNY)</option>
+              <option value="TWD">台幣 (TWD)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">單日 / 單趟價</label>
+            <input id="charterUnitPriceInput" type="number" step="0.01" min="0" required value="950" class="w-full px-3 py-2 text-sm font-bold border border-slate-300 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">天數 / 趟數</label>
+            <input id="charterQtyInput" type="number" min="1" max="30" required value="1" class="w-full px-3 py-2 text-sm font-bold border border-slate-300 rounded-xl" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">付款方式</label>
+            <select id="charterPaymentInput" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl">
+              <option value="cash_cny">💵 人民幣現金（現場付司機）</option>
+              <option value="mobile_cn">📱 支付寶 / 微信（綁台灣卡）</option>
+              <option value="credit_tw">💳 信用卡（台灣平台預付）</option>
+              <option value="cash_twd">🏦 台幣現金 / 轉帳</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">含油資 / 過路費備註</label>
+            <input id="charterNoteInput" type="text" placeholder="例如：含油資過路費，每日 10 小時" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+          <button type="button" onclick="closeCharterModal()" class="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 rounded-xl">取消</button>
+          <button type="submit" class="px-5 py-2 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-xl">儲存包車</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 4: DAILY SPOT ADD / EDIT MODAL
+  ====================================================================== -->
+  <div id="spotModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+        <h3 id="spotModalTitle" class="text-lg font-black text-slate-900">新增行程景點 / 餐飲</h3>
+        <button type="button" onclick="closeSpotModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700">✕</button>
+      </div>
+      <form id="spotForm" onsubmit="saveSpotForm(event)" class="space-y-4 mt-4">
+        <input type="hidden" id="spotEditId" />
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">時間</label>
+            <input id="spotTimeInput" type="time" value="10:00" class="w-full px-3 py-2 text-sm font-bold border border-slate-300 rounded-xl" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">景點 / 餐廳名稱 *</label>
+            <input id="spotNameInput" type="text" required placeholder="例如：豫園 & 城隍廟小吃街" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">分類</label>
+            <select id="spotCategoryInput" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl">
+              <option value="景點門票">🏛️ 景點門票</option>
+              <option value="美食餐飲">🍜 美食餐飲</option>
+              <option value="交通打車">🚕 交通打車 / 高鐵</option>
+              <option value="購物體驗">🛍️ 購物體驗</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">預約狀態</label>
+            <select id="spotReservationInput" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl">
+              <option value="none">免預約 / 現場購票</option>
+              <option value="needed">⚠️ 需提前微信/美團預約</option>
+              <option value="booked">✅ 已完成實名預約</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">幣別</label>
+            <select id="spotCurrencyInput" class="w-full px-3 py-2 text-sm font-bold bg-white border border-slate-300 rounded-xl">
+              <option value="CNY">人民幣 (CNY)</option>
+              <option value="TWD">台幣 (TWD)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">預估總金額</label>
+            <input id="spotCostInput" type="number" step="0.01" min="0" value="0" class="w-full px-3 py-2 text-sm font-bold border border-slate-300 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">付款方式</label>
+            <select id="spotPaymentInput" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl">
+              <option value="mobile_cn">📱 支付寶/微信</option>
+              <option value="cash_cny">💵 人民幣現金</option>
+              <option value="credit_tw">💳 台灣信用卡</option>
+              <option value="cash_twd">🏦 台幣付款</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">順路動線 / 必吃必玩備註</label>
+          <input id="spotNoteInput" type="text" placeholder="例如：地鐵10號線豫園站1號口出，必點南翔小籠包" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+          <button type="button" onclick="closeSpotModal()" class="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 rounded-xl">取消</button>
+          <button type="submit" class="px-5 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl">儲存景點</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 5: PHOTO LIGHTBOX & CONFIRMATION DIALOG
+  ====================================================================== -->
+  <div id="lightboxModal" onclick="closeLightbox()" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-xs flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="max-w-4xl w-full bg-slate-900 rounded-3xl overflow-hidden shadow-2xl border border-slate-700">
+      <div class="flex items-center justify-between px-4 py-3 bg-slate-800 text-white">
+        <span id="lightboxCaption" class="text-sm font-bold truncate">房間照片檢視</span>
+        <button type="button" onclick="closeLightbox()" class="px-3 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">關閉</button>
+      </div>
+      <div class="bg-black flex items-center justify-center max-h-[78vh] overflow-hidden">
+        <img id="lightboxImage" src="" alt="房間放大照片" class="max-h-[78vh] w-auto object-contain" />
+      </div>
+    </div>
+  </div>
+
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <h3 id="confirmModalTitle" class="text-lg font-black text-slate-900">確認操作</h3>
+      <p id="confirmModalMessage" class="text-sm text-slate-600 leading-relaxed">確定要執行此操作嗎？</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">取消</button>
+        <button id="confirmModalActionBtn" type="button" class="px-4 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl">確定執行</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. INLINE SVG ICON SYSTEM
+    // =========================================================================
+    const ICONS = {
+      'compass': '<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
+      'plus': '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+      'edit': '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
+      'trash': '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+      'map-pin': '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+      'external-link': '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
+      'download': '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+      'upload': '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
+      'link': '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
+      'file-text': '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>'
+    };
+
+    function hydrateIcons() {
+      document.querySelectorAll('[data-icon]').forEach(el => {
+        const key = el.getAttribute('data-icon');
+        if (ICONS[key]) el.innerHTML = ICONS[key];
+      });
+    }
+
+    // =========================================================================
+    // 2. MULTI-LAYER PERSISTENCE (IndexedDB + LocalStorage + URL Hash + JSON)
+    // =========================================================================
+    const LOCAL_STORAGE_KEY = 'china_trip_planner_state_v5';
+    const IDB_NAME = 'ChinaTripPlannerDB';
+    const IDB_STORE = 'tripStore';
+
+    const PAYMENT_METHODS = {
+      credit_tw: { label: '信用卡（台灣刷卡）', short: '💳 台灣信用卡', badgeClass: 'bg-sky-50 text-sky-700 border-sky-200' },
+      mobile_cn: { label: '支付寶 / 微信（綁台灣卡）', short: '📱 支付寶/微信', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+      cash_cny:  { label: '人民幣現金（需兌換）', short: '💵 人民幣現金', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' },
+      cash_twd:  { label: '台幣現金 / 轉帳', short: '🏦 台幣現金/轉帳', badgeClass: 'bg-slate-100 text-slate-700 border-slate-200' }
+    };
+
+    function openTripIDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error('No IndexedDB'));
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const idb = e.target.result;
+          if (!idb.objectStoreNames.contains(IDB_STORE)) {
+            idb.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveToIDB(dataObj) {
+      try {
+        const idb = await openTripIDB();
+        return new Promise((resolve) => {
+          const tx = idb.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(dataObj, 'currentTrip');
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        });
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function loadFromIDB() {
+      try {
+        const idb = await openTripIDB();
+        return new Promise((resolve) => {
+          const tx = idb.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get('currentTrip');
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function encodeStateToHash(dataObj) {
+      const slim = JSON.parse(JSON.stringify(dataObj));
+      if (Array.isArray(slim.hotels)) {
+        slim.hotels.forEach(h => {
+          if (Array.isArray(h.photos)) {
+            h.photos = h.photos.filter(p => p.url && !p.url.startsWith('data:image/jpeg'));
+          }
+        });
+      }
+      const jsonStr = JSON.stringify(slim);
+      const bytes = new TextEncoder().encode(jsonStr);
+      let binStr = '';
+      for (let i = 0; i < bytes.length; i++) binStr += String.fromCharCode(bytes[i]);
+      return btoa(binStr).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function decodeStateFromHash(hashStr) {
+      try {
+        let b64 = hashStr.replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        const binStr = atob(b64);
+        const bytes = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+        const jsonStr = new TextDecoder().decode(bytes);
+        return JSON.parse(jsonStr);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function copyShareableUrl() {
+      try {
+        const encoded = encodeStateToHash(state);
+        const baseUrl = window.location.href.split('#')[0];
+        const shareUrl = `${baseUrl}#trip=${encoded}`;
+        try {
+          window.history.replaceState(null, '', `#trip=${encoded}`);
+        } catch (histErr) {}
+
+        const tempInput = document.createElement('input');
+        tempInput.value = shareUrl;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+        showToast('已複製專屬永久連結！貼到 LINE 或存成書籤，點開資料都在');
+      } catch (err) {
+        showToast('產生連結失敗，請改用「匯出備份」下載檔案', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 3. DEFAULT DEMO DATA & STATE MANAGEMENT
+    // =========================================================================
+    function createRoomIllustrationDataUri(title, accentHex) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480">
+        <rect width="800" height="480" fill="#f1f5f9"/>
+        <rect x="60" y="50" width="680" height="380" rx="24" fill="#ffffff" stroke="#cbd5e1" stroke-width="3"/>
+        <rect x="110" y="95" width="260" height="170" rx="14" fill="${accentHex}" fill-opacity="0.14" stroke="${accentHex}" stroke-width="3"/>
+        <circle cx="310" cy="145" r="22" fill="#f59e0b" fill-opacity="0.75"/>
+        <rect x="420" y="130" width="270" height="150" rx="16" fill="#e2e8f0"/>
+        <rect x="440" y="150" width="105" height="55" rx="10" fill="#ffffff"/>
+        <rect x="565" y="150" width="105" height="55" rx="10" fill="#ffffff"/>
+        <rect x="420" y="215" width="270" height="75" rx="12" fill="${accentHex}"/>
+        <text x="400" y="375" font-family="sans-serif" font-size="26" font-weight="bold" fill="#1e293b" text-anchor="middle">${title}</text>
+        <text x="400" y="408" font-family="sans-serif" font-size="16" fill="#64748b" text-anchor="middle">可點擊「編輯」上傳訂房網真實房間照片</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
+    function getDefaultState() {
+      return {
+        tripTitle: '上海＋杭州 5天4夜江南之旅',
+        exchangeRate: 5.00,
+        travelerCount: 4,
+        include3PercentFee: true,
+        activeDayIndex: 0,
+        fixedItems: [
+          {
+            id: 'fix-1',
+            name: '台北桃園 ⇄ 上海浦東 來回機票',
+            currency: 'TWD',
+            unitPrice: 9500,
+            qty: 4,
+            paymentMethod: 'credit_tw',
+            note: '早去晚回直飛，每人含 23kg 託運行李'
+          },
+          {
+            id: 'fix-2',
+            name: '中港澳 5日不降速 eSIM 網卡（免翻牆）',
+            currency: 'TWD',
+            unitPrice: 480,
+            qty: 4,
+            paymentMethod: 'credit_tw',
+            note: '可直接上 LINE、Google 地圖與 IG'
+          }
+        ],
+        hotels: [
+          {
+            id: 'hotel-1',
+            name: '上海外灘景觀設計酒店',
+            city: '上海 · 南京東路地鐵站',
+            roomType: '外灘江景大床房（含雙早）',
+            nightRange: '第 1～2 晚（共 2 晚）',
+            currency: 'TWD',
+            nights: 2,
+            rooms: 2,
+            unitPrice: 3650,
+            paymentMethod: 'credit_tw',
+            notes: '地鐵 2/10 號線南京東路站步行 5 分鐘，散步去外灘看夜景超近',
+            activePhotoIndex: 0,
+            photos: [
+              {
+                caption: '外灘江景大床房示意圖',
+                url: createRoomIllustrationDataUri('上海外灘景觀設計酒店 · 江景大床房', '#0d9488')
+              }
+            ]
+          },
+          {
+            id: 'hotel-2',
+            name: '杭州西湖湖濱精品美宿',
+            city: '杭州 · 龍翔橋地鐵站',
+            roomType: '西湖庭院雙床房',
+            nightRange: '第 3～4 晚（共 2 晚）',
+            currency: 'CNY',
+            nights: 2,
+            rooms: 2,
+            unitPrice: 520,
+            paymentMethod: 'cash_cny',
+            notes: '步行 3 分鐘到西湖音樂噴泉，到店支付人民幣現金',
+            activePhotoIndex: 0,
+            photos: [
+              {
+                caption: '西湖庭院雙床房示意圖',
+                url: createRoomIllustrationDataUri('杭州西湖湖濱精品美宿 · 庭院雙床房', '#4f46e5')
+              }
+            ]
+          }
+        ],
+        charterItems: [
+          {
+            id: 'charter-1',
+            name: '浦東機場專車接機直達外灘飯店',
+            vehicle: '7人座別克 GL8 商務車',
+            currency: 'CNY',
+            unitPrice: 240,
+            qty: 1,
+            paymentMethod: 'mobile_cn',
+            note: '4人＋4件28吋大行李輕鬆放，舉牌接機'
+          },
+          {
+            id: 'charter-2',
+            name: '杭州西湖龍井茶村＋靈隱寺一日包車',
+            vehicle: '7人座商務車（含司機）',
+            currency: 'CNY',
+            unitPrice: 850,
+            qty: 1,
+            paymentMethod: 'cash_cny',
+            note: '含油資過路費，每日用車 10 小時，現金付司機'
+          }
+        ],
+        days: [
+          {
+            dayLabel: 'Day 1',
+            dateTitle: '抵達上海 · 豫園老街與外灘萬國建築夜景',
+            hotelId: 'hotel-1',
+            spots: [
+              {
+                id: 'sp-101',
+                time: '14:30',
+                name: '豫園 & 城隍廟九曲橋小吃',
+                category: '美食餐飲',
+                reservation: 'none',
+                currency: 'CNY',
+                cost: 280,
+                paymentMethod: 'mobile_cn',
+                note: '南翔小籠包、生煎包，4人分食小吃'
+              },
+              {
+                id: 'sp-102',
+                time: '19:00',
+                name: '外灘萬國建築博覽群夜景散步',
+                category: '景點門票',
+                reservation: 'none',
+                currency: 'CNY',
+                cost: 0,
+                paymentMethod: 'mobile_cn',
+                note: '19:00 整點準時亮燈，對岸陸家嘴三件套超好拍'
+              }
+            ]
+          },
+          {
+            dayLabel: 'Day 2',
+            dateTitle: '武康大樓文青散步 · 浦東高空觀景',
+            hotelId: 'hotel-1',
+            spots: [
+              {
+                id: 'sp-201',
+                time: '10:00',
+                name: '武康大樓 & 安福路咖啡街區',
+                category: '美食餐飲',
+                reservation: 'none',
+                currency: 'CNY',
+                cost: 220,
+                paymentMethod: 'mobile_cn',
+                note: '地鐵10/11號線交通大學站，順路逛淮海中路'
+              },
+              {
+                id: 'sp-202',
+                time: '16:30',
+                name: '上海中心大廈 118 層觀光廳',
+                category: '景點門票',
+                reservation: 'needed',
+                currency: 'CNY',
+                cost: 720,
+                paymentMethod: 'mobile_cn',
+                note: '4人門票（¥180×4），建議傍晚看日落＋夜景'
+              }
+            ]
+          },
+          {
+            dayLabel: 'Day 3',
+            dateTitle: '高鐵前往杭州 · 西湖遊船與湖濱夜景',
+            hotelId: 'hotel-2',
+            spots: [
+              {
+                id: 'sp-301',
+                time: '09:30',
+                name: '上海虹橋 → 杭州東站 高鐵二等座',
+                category: '交通打車',
+                reservation: 'booked',
+                currency: 'CNY',
+                cost: 292,
+                paymentMethod: 'mobile_cn',
+                note: '車程約 50 分鐘（¥73×4人），走人工通道刷台胞證進站'
+              },
+              {
+                id: 'sp-302',
+                time: '14:30',
+                name: '西湖手搖船登三潭印月島',
+                category: '景點門票',
+                reservation: 'none',
+                currency: 'CNY',
+                cost: 300,
+                paymentMethod: 'cash_cny',
+                note: '包手搖船遊湖約 1.5 小時，現場付人民幣現金最方便'
+              }
+            ]
+          }
+        ]
+      };
+    }
+
+    function normalizeLoadedState(raw) {
+      const def = getDefaultState();
+      if (!raw || typeof raw !== 'object') return def;
+      return {
+        tripTitle: typeof raw.tripTitle === 'string' ? raw.tripTitle : def.tripTitle,
+        exchangeRate: Number(raw.exchangeRate) > 0 ? Number(raw.exchangeRate) : 5.00,
+        travelerCount: Number(raw.travelerCount) >= 1 ? Math.round(Number(raw.travelerCount)) : 4,
+        include3PercentFee: typeof raw.include3PercentFee === 'boolean' ? raw.include3PercentFee : true,
+        activeDayIndex: Number.isInteger(raw.activeDayIndex) ? raw.activeDayIndex : 0,
+        fixedItems: Array.isArray(raw.fixedItems) ? raw.fixedItems : [],
+        hotels: Array.isArray(raw.hotels) ? raw.hotels.map(h => ({
+          ...h,
+          nights: Math.max(1, Number(h.nights) || 1),
+          rooms: Math.max(1, Number(h.rooms) || 1),
+          unitPrice: Math.max(0, Number(h.unitPrice) || 0),
+          paymentMethod: h.paymentMethod || 'credit_tw',
+          activePhotoIndex: Number(h.activePhotoIndex) || 0,
+          photos: Array.isArray(h.photos) ? h.photos : []
+        })) : [],
+        charterItems: Array.isArray(raw.charterItems) ? raw.charterItems : [],
+        days: Array.isArray(raw.days) && raw.days.length > 0 ? raw.days : def.days
+      };
+    }
+
+    function loadInitialStateSync() {
+      try {
+        const hash = window.location.hash || '';
+        if (hash.startsWith('#trip=')) {
+          const decoded = decodeStateFromHash(hash.slice(6));
+          if (decoded) return normalizeLoadedState(decoded);
+        }
+      } catch (e) {}
+
+      try {
+        const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (saved) return normalizeLoadedState(JSON.parse(saved));
+      } catch (e) {}
+
+      return getDefaultState();
+    }
+
+    let state = loadInitialStateSync();
+    let tempHotelModalPhotos = [];
+
+    function saveState(silent = false) {
+      const serialized = JSON.stringify(state);
+      saveToIDB(JSON.parse(serialized));
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, serialized);
+      } catch (e) {
+        console.warn('LocalStorage full, saved to IndexedDB:', e);
+      }
+      if (!silent) {
+        showToast('✓ 變更已自動儲存');
+      }
+    }
+
+    // =========================================================================
+    // 4. CURRENCY CONVERSION & TOTAL BUDGET CALCULATIONS
+    // =========================================================================
+    function toTwd(amount, currency) {
+      const val = Number(amount) || 0;
+      return currency === 'CNY' ? val * state.exchangeRate : val;
+    }
+
+    function toCny(amount, currency) {
+      const val = Number(amount) || 0;
+      return currency === 'TWD' ? val / state.exchangeRate : val;
+    }
+
+    function calc3PercentFeeTwd(amount, currency, paymentMethod) {
+      if (!state.include3PercentFee || paymentMethod !== 'mobile_cn') return 0;
+      const cnyVal = toCny(amount, currency);
+      if (cnyVal > 200) {
+        return toTwd(cnyVal * 0.03, 'CNY');
+      }
+      return 0;
+    }
+
+    function formatTwd(num) {
+      return 'NT$ ' + Math.round(Number(num) || 0).toLocaleString('zh-TW');
+    }
+
+    function formatCny(num) {
+      const val = Number(num) || 0;
+      return '¥ ' + (Number.isInteger(val) ? val.toLocaleString('zh-TW') : val.toFixed(1));
+    }
+
+    function computeAllTotals() {
+      let fixedTwd = 0;
+      let hotelsTwd = 0;
+      let charterTwd = 0;
+      let spotsTwd = 0;
+      let totalFeeTwd = 0;
+
+      const paymentTotalsTwd = {
+        credit_tw: 0,
+        mobile_cn: 0,
+        cash_cny: 0,
+        cash_twd: 0
+      };
+
+      state.fixedItems.forEach(item => {
+        const raw = (Number(item.unitPrice) || 0) * (Number(item.qty) || 1);
+        const twd = toTwd(raw, item.currency);
+        const fee = calc3PercentFeeTwd(raw, item.currency, item.paymentMethod);
+        fixedTwd += twd + fee;
+        totalFeeTwd += fee;
+        paymentTotalsTwd[item.paymentMethod || 'credit_tw'] += twd + fee;
+      });
+
+      state.hotels.forEach(h => {
+        const raw = (Number(h.unitPrice) || 0) * (Number(h.nights) || 1) * (Number(h.rooms) || 1);
+        const twd = toTwd(raw, h.currency);
+        const fee = calc3PercentFeeTwd(raw, h.currency, h.paymentMethod);
+        hotelsTwd += twd + fee;
+        totalFeeTwd += fee;
+        paymentTotalsTwd[h.paymentMethod || 'credit_tw'] += twd + fee;
+      });
+
+      state.charterItems.forEach(c => {
+        const raw = (Number(c.unitPrice) || 0) * (Number(c.qty) || 1);
+        const twd = toTwd(raw, c.currency);
+        const fee = calc3PercentFeeTwd(raw, c.currency, c.paymentMethod);
+        charterTwd += twd + fee;
+        totalFeeTwd += fee;
+        paymentTotalsTwd[c.paymentMethod || 'cash_cny'] += twd + fee;
+      });
+
+      state.days.forEach(day => {
+        (day.spots || []).forEach(sp => {
+          const raw = Number(sp.cost) || 0;
+          const twd = toTwd(raw, sp.currency);
+          const fee = calc3PercentFeeTwd(raw, sp.currency, sp.paymentMethod);
+          spotsTwd += twd + fee;
+          totalFeeTwd += fee;
+          paymentTotalsTwd[sp.paymentMethod || 'mobile_cn'] += twd + fee;
+        });
+      });
+
+      const grandTotalTwd = fixedTwd + hotelsTwd + charterTwd + spotsTwd;
+      const grandTotalCny = grandTotalTwd / state.exchangeRate;
+      const perPersonTwd = grandTotalTwd / Math.max(1, state.travelerCount);
+      const perPersonCny = grandTotalCny / Math.max(1, state.travelerCount);
+
+      return {
+        fixedTwd,
+        hotelsTwd,
+        charterTwd,
+        spotsTwd,
+        totalFeeTwd,
+        grandTotalTwd,
+        grandTotalCny,
+        perPersonTwd,
+        perPersonCny,
+        paymentTotalsTwd
+      };
+    }
+
+    // =========================================================================
+    // 5. RENDERING FUNCTIONS
+    // =========================================================================
+    function renderAll() {
+      document.getElementById('tripTitleInput').value = state.tripTitle;
+      document.getElementById('exchangeRateInput').value = state.exchangeRate;
+      document.getElementById('travelerCountInput').value = state.travelerCount;
+      document.getElementById('includeFeeCheckbox').checked = state.include3PercentFee;
+
+      renderBudgetDashboard();
+      renderFixedItems();
+      renderHotels();
+      renderCharterItems();
+      renderItinerary();
+      hydrateIcons();
+    }
+
+    function renderBudgetDashboard() {
+      const totals = computeAllTotals();
+      document.getElementById('totalTwdDisplay').textContent = formatTwd(totals.grandTotalTwd);
+      document.getElementById('totalCnyDisplay').textContent = `折合人民幣 ${formatCny(totals.grandTotalCny)}`;
+      document.getElementById('feeSummaryNote').textContent = state.include3PercentFee
+        ? `含支付寶/微信逾 ¥200 手續費：${formatTwd(totals.totalFeeTwd)}`
+        : '已關閉 3% 行動支付手續費加計';
+
+      document.getElementById('perPersonBadge').textContent = `${state.travelerCount} 人均分`;
+      document.getElementById('perPersonTwdDisplay').textContent = formatTwd(totals.perPersonTwd);
+      document.getElementById('perPersonCnyDisplay').textContent = `折合人民幣 ${formatCny(totals.perPersonCny)} / 人`;
+
+      const cats = [
+        { label: '機票與固定大項', val: totals.fixedTwd, barColor: 'bg-sky-500' },
+        { label: '多日飯店住宿', val: totals.hotelsTwd, barColor: 'bg-indigo-500' },
+        { label: '包車專車接送', val: totals.charterTwd, barColor: 'bg-amber-500' },
+        { label: '每日景點餐飲', val: totals.spotsTwd, barColor: 'bg-emerald-500' }
+      ];
+      const base = Math.max(1, totals.grandTotalTwd);
+      document.getElementById('categoryBreakdownList').innerHTML = cats.map(c => {
+        const pct = Math.round((c.val / base) * 100);
+        return `
+          <div>
+            <div class="flex justify-between text-[11px] font-semibold text-slate-700 mb-0.5">
+              <span>${c.label}</span>
+              <span>${formatTwd(c.val)} (${pct}%)</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="${c.barColor} h-full rounded-full" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const payOrder = ['cash_cny', 'mobile_cn', 'credit_tw', 'cash_twd'];
+      document.getElementById('paymentSummaryGrid').innerHTML = payOrder.map(key => {
+        const meta = PAYMENT_METHODS[key];
+        const twdVal = totals.paymentTotalsTwd[key] || 0;
+        const cnyVal = twdVal / state.exchangeRate;
+        const isCashCny = key === 'cash_cny';
+        return `
+          <div class="rounded-xl p-3.5 border ${isCashCny ? 'bg-amber-50/70 border-amber-300' : 'bg-slate-50 border-slate-200'}">
+            <div class="text-xs font-bold ${isCashCny ? 'text-amber-900' : 'text-slate-700'}">${meta.short}</div>
+            <div class="text-lg font-black text-slate-900 mt-1">${isCashCny ? formatCny(cnyVal) : formatTwd(twdVal)}</div>
+            <div class="text-xs font-medium text-slate-500 mt-0.5">
+              ${isCashCny ? `需換匯約 ${formatTwd(twdVal)}` : `約 ${formatCny(cnyVal)}`}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderFixedItems() {
+      const container = document.getElementById('fixedItemsList');
+      if (state.fixedItems.length === 0) {
+        container.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">尚未新增機票或固定大項，點擊右上角「新增機票 / 固定項目」開始記錄</div>`;
+        return;
+      }
+
+      container.innerHTML = state.fixedItems.map(item => {
+        const rawTotal = (Number(item.unitPrice) || 0) * (Number(item.qty) || 1);
+        const twdTotal = toTwd(rawTotal, item.currency);
+        const cnyTotal = toCny(rawTotal, item.currency);
+        const payMeta = PAYMENT_METHODS[item.paymentMethod || 'credit_tw'];
+        const primaryStr = item.currency === 'TWD' ? formatTwd(twdTotal) : formatCny(cnyTotal);
+        const secondaryStr = item.currency === 'TWD' ? `約 ${formatCny(cnyTotal)}` : `約 ${formatTwd(twdTotal)}`;
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${payMeta.badgeClass}">${payMeta.short}</span>
+                  <span class="text-xs font-semibold text-slate-500">${item.currency === 'TWD' ? formatTwd(item.unitPrice) : formatCny(item.unitPrice)} × ${item.qty}</span>
+                </div>
+                <h3 class="text-sm sm:text-base font-black text-slate-900">${escapeHtml(item.name)}</h3>
+                ${item.note ? `<p class="text-xs text-slate-500 mt-1">${escapeHtml(item.note)}</p>` : ''}
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="openFixedModal('${item.id}')" class="p-1.5 text-slate-500 hover:text-sky-600 hover:bg-sky-50 rounded-lg" title="編輯"><span data-icon="edit"></span></button>
+                <button type="button" onclick="deleteFixedItem('${item.id}')" class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg" title="刪除"><span data-icon="trash"></span></button>
+              </div>
+            </div>
+            <div class="flex items-baseline justify-between pt-2 border-t border-slate-100">
+              <span class="text-xs font-semibold text-slate-500">小計總額</span>
+              <div class="text-right">
+                <span class="text-base font-black text-slate-900">${primaryStr}</span>
+                <span class="text-xs font-semibold text-teal-700 ml-1.5">(${secondaryStr})</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderHotels() {
+      const container = document.getElementById('hotelsGrid');
+      if (state.hotels.length === 0) {
+        container.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">尚未新增住宿飯店，點擊右上角「新增住宿飯店」上傳房間照片與計算晚數房價</div>`;
+        return;
+      }
+
+      container.innerHTML = state.hotels.map(hotel => {
+        const photos = hotel.photos && hotel.photos.length > 0
+          ? hotel.photos
+          : [{ caption: '尚未上傳房間照片', url: createRoomIllustrationDataUri(hotel.name, '#4f46e5') }];
+        const activeIdx = Math.min(hotel.activePhotoIndex || 0, photos.length - 1);
+        const activePhoto = photos[activeIdx];
+
+        const nights = Math.max(1, Number(hotel.nights) || 1);
+        const rooms = Math.max(1, Number(hotel.rooms) || 1);
+        const unitPrice = Math.max(0, Number(hotel.unitPrice) || 0);
+        const totalNative = unitPrice * nights * rooms;
+
+        const totalTwd = toTwd(totalNative, hotel.currency);
+        const totalCny = toCny(totalNative, hotel.currency);
+        const unitTwd = toTwd(unitPrice, hotel.currency);
+        const unitCny = toCny(unitPrice, hotel.currency);
+
+        const oneRoomAllNightsNative = unitPrice * nights;
+        const oneNightAllRoomsNative = unitPrice * rooms;
+        const perPersonTwd = totalTwd / Math.max(1, state.travelerCount);
+
+        const formatNative = (v) => hotel.currency === 'TWD' ? formatTwd(v) : formatCny(v);
+        const primaryTotalStr = hotel.currency === 'TWD' ? formatTwd(totalTwd) : formatCny(totalCny);
+        const secondaryTotalStr = hotel.currency === 'TWD' ? formatCny(totalCny) : formatTwd(totalTwd);
+        const primaryUnitStr = hotel.currency === 'TWD' ? formatTwd(unitTwd) : formatCny(unitCny);
+        const secondaryUnitStr = hotel.currency === 'TWD' ? formatCny(unitCny) : formatTwd(unitTwd);
+
+        const payMeta = PAYMENT_METHODS[hotel.paymentMethod || 'credit_tw'];
+        const amapUrl = `https://uri.amap.com/search?keyword=${encodeURIComponent(hotel.name + ' ' + (hotel.city || ''))}`;
+
+        return `
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-2xs overflow-hidden flex flex-col justify-between">
+            <div>
+              <!-- Main Photo Banner -->
+              <div class="relative h-56 sm:h-64 bg-slate-100 group overflow-hidden">
+                <img
+                  src="${activePhoto.url}"
+                  alt="${escapeHtml(activePhoto.caption || hotel.name)}"
+                  onclick="openLightbox('${hotel.id}', ${activeIdx})"
+                  class="w-full h-full object-cover cursor-zoom-in transition duration-300 group-hover:scale-[1.02]"
+                />
+                <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+                  ${hotel.nightRange ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-900/80 text-white backdrop-blur-xs">${escapeHtml(hotel.nightRange)}</span>` : ''}
+                  <span class="px-2.5 py-1 rounded-full text-xs font-bold border backdrop-blur-xs bg-white/95 ${payMeta.badgeClass}">${payMeta.short}</span>
+                </div>
+                <button
+                  type="button"
+                  onclick="openLightbox('${hotel.id}', ${activeIdx})"
+                  class="absolute bottom-3 right-3 px-3 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-900 text-white text-xs font-bold backdrop-blur-xs transition"
+                >
+                  🔍 ${escapeHtml(activePhoto.caption || '放大房間')} (${activeIdx + 1}/${photos.length})
+                </button>
+              </div>
+
+              <!-- Thumbnail Switcher Strip -->
+              ${photos.length > 1 ? `
+                <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center gap-2 overflow-x-auto no-scrollbar">
+                  <span class="text-[11px] font-bold text-slate-500 shrink-0">切換照片：</span>
+                  ${photos.map((p, idx) => `
+                    <button
+                      type="button"
+                      onclick="selectHotelPhoto('${hotel.id}', ${idx})"
+                      class="w-14 h-10 rounded-lg overflow-hidden border-2 shrink-0 transition ${idx === activeIdx ? 'border-indigo-600 ring-2 ring-indigo-200' : 'border-transparent opacity-70 hover:opacity-100'}"
+                    >
+                      <img src="${p.url}" alt="縮圖 ${idx + 1}" class="w-full h-full object-cover" />
+                    </button>
+                  `).join('')}
+                </div>
+              ` : ''}
+
+              <!-- Hotel Details & Interactive Nights x Rooms Box -->
+              <div class="p-4 sm:p-5 space-y-3.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    ${hotel.city ? `
+                      <div class="inline-flex items-center gap-1 text-xs font-bold text-teal-700 mb-0.5">
+                        <span data-icon="map-pin"></span>
+                        <span>${escapeHtml(hotel.city)}</span>
+                      </div>
+                    ` : ''}
+                    <h3 class="text-base sm:text-lg font-black text-slate-900">${escapeHtml(hotel.name)}</h3>
+                    ${hotel.roomType ? `<span class="inline-block mt-1 px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700">房型：${escapeHtml(hotel.roomType)}</span>` : ''}
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="openHotelModal('${hotel.id}')" class="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition" title="編輯飯店與照片"><span data-icon="edit"></span></button>
+                    <button type="button" onclick="deleteHotel('${hotel.id}')" class="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition" title="刪除飯店"><span data-icon="trash"></span></button>
+                  </div>
+                </div>
+
+                <!-- Interactive Stepper: Nights x Rooms -->
+                <div class="flex flex-wrap items-center gap-3 bg-indigo-50/60 border border-indigo-100 rounded-2xl px-3.5 py-2.5">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold text-slate-700">入住晚數：</span>
+                    <div class="inline-flex items-center bg-white border border-slate-300 rounded-xl overflow-hidden">
+                      <button type="button" onclick="adjustHotelCount('${hotel.id}', 'nights', -1)" class="px-2.5 py-1 text-sm font-black text-slate-700 hover:bg-slate-100">−</button>
+                      <span class="px-2.5 py-1 text-xs font-black text-indigo-700">${nights} 晚</span>
+                      <button type="button" onclick="adjustHotelCount('${hotel.id}', 'nights', 1)" class="px-2.5 py-1 text-sm font-black text-slate-700 hover:bg-slate-100">＋</button>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold text-slate-700">預訂間數：</span>
+                    <div class="inline-flex items-center bg-white border border-slate-300 rounded-xl overflow-hidden">
+                      <button type="button" onclick="adjustHotelCount('${hotel.id}', 'rooms', -1)" class="px-2.5 py-1 text-sm font-black text-slate-700 hover:bg-slate-100">−</button>
+                      <span class="px-2.5 py-1 text-xs font-black text-indigo-700">${rooms} 間</span>
+                      <button type="button" onclick="adjustHotelCount('${hotel.id}', 'rooms', 1)" class="px-2.5 py-1 text-sm font-black text-slate-700 hover:bg-slate-100">＋</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Total Price vs Single Room/Night Unit Price Box -->
+                <div class="bg-slate-50 rounded-2xl p-3.5 sm:p-4 border border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  <div>
+                    <div class="text-xs font-bold text-slate-500">${nights} 晚 × ${rooms} 間 總房價 (${hotel.currency} 計價)</div>
+                    <div class="flex items-baseline gap-2 mt-0.5">
+                      <span class="text-xl sm:text-2xl font-black text-slate-900">${primaryTotalStr}</span>
+                      <span class="text-xs sm:text-sm font-bold text-teal-700">(${secondaryTotalStr})</span>
+                    </div>
+                  </div>
+
+                  <div class="sm:text-right border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-200 space-y-0.5">
+                    <div class="inline-block px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-black">
+                      一晚一間：${primaryUnitStr} (${secondaryUnitStr})
+                    </div>
+                    <div class="text-[11px] text-slate-600 font-medium">1 間住 ${nights} 晚：${formatNative(oneRoomAllNightsNative)} ｜ 單晚 ${rooms} 間：${formatNative(oneNightAllRoomsNative)}</div>
+                    <div class="text-[11px] font-bold text-indigo-700">每人分攤（${state.travelerCount}人）：${formatTwd(perPersonTwd)}</div>
+                  </div>
+                </div>
+
+                ${hotel.notes ? `<p class="text-xs text-slate-600 leading-relaxed">ℹ️ ${escapeHtml(hotel.notes)}</p>` : ''}
+              </div>
+            </div>
+
+            <!-- Card Footer Actions -->
+            <div class="px-4 sm:px-5 py-3 bg-slate-50/70 border-t border-slate-200 flex items-center justify-between gap-2">
+              <button type="button" onclick="openHotelModal('${hotel.id}')" class="text-xs font-bold text-indigo-700 hover:text-indigo-900">
+                📷 新增 / 管理房間圖片 (${hotel.photos ? hotel.photos.length : 0})
+              </button>
+              <a href="${amapUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-bold border border-teal-200 transition">
+                <span data-icon="map-pin"></span>
+                <span>高德地圖查看位置</span>
+              </a>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCharterItems() {
+      const container = document.getElementById('charterItemsList');
+      if (state.charterItems.length === 0) {
+        container.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">尚未新增包車或接送項目，點擊右上角「新增包車 / 接送」開始試算</div>`;
+        return;
+      }
+
+      container.innerHTML = state.charterItems.map(c => {
+        const rawTotal = (Number(c.unitPrice) || 0) * (Number(c.qty) || 1);
+        const twdTotal = toTwd(rawTotal, c.currency);
+        const cnyTotal = toCny(rawTotal, c.currency);
+        const perPersonTwd = twdTotal / Math.max(1, state.travelerCount);
+        const payMeta = PAYMENT_METHODS[c.paymentMethod || 'cash_cny'];
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${payMeta.badgeClass}">${payMeta.short}</span>
+                  ${c.vehicle ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800">${escapeHtml(c.vehicle)}</span>` : ''}
+                </div>
+                <h3 class="text-sm sm:text-base font-black text-slate-900">${escapeHtml(c.name)}</h3>
+                <div class="text-xs font-semibold text-slate-500 mt-0.5">單價 ${c.currency === 'CNY' ? formatCny(c.unitPrice) : formatTwd(c.unitPrice)} × ${c.qty} 天/趟</div>
+                ${c.note ? `<p class="text-xs text-slate-500 mt-1">${escapeHtml(c.note)}</p>` : ''}
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="openCharterModal('${c.id}')" class="p-1.5 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg"><span data-icon="edit"></span></button>
+                <button type="button" onclick="deleteCharterItem('${c.id}')" class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg"><span data-icon="trash"></span></button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between pt-2.5 border-t border-slate-100">
+              <span class="text-xs font-bold text-indigo-700">人均分攤：${formatTwd(perPersonTwd)}</span>
+              <div class="text-right">
+                <span class="text-base font-black text-slate-900">${c.currency === 'CNY' ? formatCny(cnyTotal) : formatTwd(twdTotal)}</span>
+                <span class="text-xs font-semibold text-teal-700 ml-1">(${c.currency === 'CNY' ? formatTwd(twdTotal) : formatCny(cnyTotal)})</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderItinerary() {
+      if (state.activeDayIndex >= state.days.length) {
+        state.activeDayIndex = Math.max(0, state.days.length - 1);
+      }
+
+      document.getElementById('dayTabsContainer').innerHTML = state.days.map((d, idx) => {
+        const isActive = idx === state.activeDayIndex;
+        return `
+          <button
+            type="button"
+            onclick="selectDayTab(${idx})"
+            class="shrink-0 px-4 py-2 rounded-2xl text-xs font-black transition border ${
+              isActive
+                ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+            }"
+          >
+            ${escapeHtml(d.dayLabel)}（${(d.spots || []).length}點）
+          </button>
+        `;
+      }).join('');
+
+      const activeDay = state.days[state.activeDayIndex];
+      const linkedHotel = state.hotels.find(h => h.id === activeDay.hotelId) || null;
+      const dayTotalTwd = (activeDay.spots || []).reduce((sum, sp) => {
+        return sum + toTwd(sp.cost, sp.currency) + calc3PercentFeeTwd(sp.cost, sp.currency, sp.paymentMethod);
+      }, 0);
+
+      const hotelOptionsHtml = `
+        <option value="">-- 未指定當晚飯店 / 返程日 --</option>
+        ${state.hotels.map(h => `<option value="${h.id}" ${activeDay.hotelId === h.id ? 'selected' : ''}>🏨 ${escapeHtml(h.name)}</option>`).join('')}
+      `;
+
+      const spotsHtml = (activeDay.spots || []).length === 0
+        ? `<div class="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">這一天還沒有安排景點，點擊右上方「新增當日景點」開始規劃順路動線</div>`
+        : activeDay.spots.map((sp, idx) => {
+            const payMeta = PAYMENT_METHODS[sp.paymentMethod || 'mobile_cn'];
+            const cnyVal = toCny(sp.cost, sp.currency);
+            const twdVal = toTwd(sp.cost, sp.currency);
+            const feeTwd = calc3PercentFeeTwd(sp.cost, sp.currency, sp.paymentMethod);
+            const amapLink = `https://uri.amap.com/search?keyword=${encodeURIComponent(sp.name)}`;
+
+            let resBadge = '';
+            if (sp.reservation === 'needed') {
+              resBadge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">⚠️ 需提前預約</span>';
+            } else if (sp.reservation === 'booked') {
+              resBadge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">✅ 已預約</span>';
+            }
+
+            return `
+              <div class="rounded-2xl border border-slate-200 p-3.5 sm:p-4 hover:border-emerald-300 transition flex items-start justify-between gap-3 bg-white">
+                <div class="flex items-start gap-3 min-w-0">
+                  <div class="flex flex-col items-center gap-0.5 shrink-0 pt-0.5">
+                    <button type="button" onclick="moveSpot(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-1 text-slate-400 hover:text-slate-800 disabled:opacity-25 text-xs" title="上移順序">▲</button>
+                    <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-black flex items-center justify-center">${idx + 1}</span>
+                    <button type="button" onclick="moveSpot(${idx}, 1)" ${idx === activeDay.spots.length - 1 ? 'disabled' : ''} class="p-1 text-slate-400 hover:text-slate-800 disabled:opacity-25 text-xs" title="下移順序">▼</button>
+                  </div>
+
+                  <div class="min-w-0 space-y-1">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="px-2 py-0.5 rounded-lg text-xs font-black bg-amber-100 text-amber-900">${escapeHtml(sp.time || '10:00')}</span>
+                      <span class="text-sm sm:text-base font-black text-slate-900">${escapeHtml(sp.name)}</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700">${escapeHtml(sp.category || '景點門票')}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${payMeta.badgeClass}">${payMeta.short}</span>
+                      ${resBadge}
+                      ${feeTwd > 0 ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">逾¥200 (+3%手續費)</span>' : ''}
+                    </div>
+                    ${sp.note ? `<p class="text-xs text-slate-500 leading-relaxed">${escapeHtml(sp.note)}</p>` : ''}
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                  <div class="text-right mr-1">
+                    <div class="text-sm sm:text-base font-black text-slate-900">${sp.currency === 'CNY' ? formatCny(cnyVal) : formatTwd(twdVal)}</div>
+                    <div class="text-[11px] font-semibold text-teal-700">約 ${sp.currency === 'CNY' ? formatTwd(twdVal + feeTwd) : formatCny(cnyVal)}</div>
+                  </div>
+                  <a href="${amapLink}" target="_blank" rel="noopener noreferrer" class="p-2 text-teal-700 hover:bg-teal-50 rounded-xl border border-slate-200" title="高德地圖搜尋導航">
+                    <span data-icon="external-link"></span>
+                  </a>
+                  <button type="button" onclick="openSpotModal('${sp.id}')" class="p-2 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-xl" title="編輯景點">
+                    <span data-icon="edit"></span>
+                  </button>
+                  <button type="button" onclick="deleteSpot('${sp.id}')" class="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-xl" title="刪除景點">
+                    <span data-icon="trash"></span>
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+      document.getElementById('activeDayContainer').innerHTML = `
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-4 border-b border-slate-200">
+          <div class="flex-1 space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-lg text-xs font-black bg-emerald-600 text-white">${escapeHtml(activeDay.dayLabel)}</span>
+              <input
+                type="text"
+                value="${escapeHtml(activeDay.dateTitle)}"
+                onchange="updateDayTitle(this.value)"
+                class="flex-1 text-base sm:text-lg font-black text-slate-900 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <select onchange="updateDayHotel(this.value)" class="px-3 py-1.5 text-xs font-bold bg-indigo-50 text-indigo-900 border border-indigo-200 rounded-xl focus:outline-none">
+              ${hotelOptionsHtml}
+            </select>
+            <div class="px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-black text-slate-800">
+              當日景點小計：${formatTwd(dayTotalTwd)}
+            </div>
+            ${state.days.length > 1 ? `<button type="button" onclick="deleteCurrentDay()" class="px-2.5 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-xl">刪除此天</button>` : ''}
+          </div>
+        </div>
+
+        ${linkedHotel ? `
+          <div class="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <img
+                src="${(linkedHotel.photos && linkedHotel.photos[0]) ? linkedHotel.photos[0].url : createRoomIllustrationDataUri(linkedHotel.name, '#4f46e5')}"
+                alt="當晚飯店"
+                class="w-14 h-11 rounded-xl object-cover shrink-0 border border-indigo-200"
+              />
+              <div class="min-w-0">
+                <div class="text-[11px] font-bold text-indigo-700">當晚入住飯店起訖點</div>
+                <div class="text-xs sm:text-sm font-black text-slate-900 truncate">${escapeHtml(linkedHotel.name)}</div>
+              </div>
+            </div>
+            <a href="https://uri.amap.com/search?keyword=${encodeURIComponent(linkedHotel.name)}" target="_blank" rel="noopener noreferrer" class="shrink-0 px-3 py-1.5 rounded-xl bg-white text-indigo-700 text-xs font-bold border border-indigo-200 hover:bg-indigo-100">
+              高德查路線
+            </a>
+          </div>
+        ` : ''}
+
+        <div class="space-y-3">
+          ${spotsHtml}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 6. USER INTERACTIONS & MODAL HANDLERS
+    // =========================================================================
+    function updateGlobalSettings() {
+      const rate = parseFloat(document.getElementById('exchangeRateInput').value);
+      const count = parseInt(document.getElementById('travelerCountInput').value, 10);
+      const fee = document.getElementById('includeFeeCheckbox').checked;
+
+      if (rate > 0) state.exchangeRate = rate;
+      if (count >= 1) state.travelerCount = count;
+      state.include3PercentFee = fee;
+
+      saveState();
+      renderAll();
+    }
+
+    function handleQuickConvert(source) {
+      const cnyEl = document.getElementById('quickCnyInput');
+      const twdEl = document.getElementById('quickTwdInput');
+      if (source === 'CNY') {
+        const val = parseFloat(cnyEl.value);
+        twdEl.value = isNaN(val) ? '' : Math.round(val * state.exchangeRate);
+      } else {
+        const val = parseFloat(twdEl.value);
+        cnyEl.value = isNaN(val) ? '' : (val / state.exchangeRate).toFixed(1);
+      }
+    }
+
+    function clearQuickConverter() {
+      document.getElementById('quickCnyInput').value = '';
+      document.getElementById('quickTwdInput').value = '';
+    }
+
+    // --- Hotel Modal & Photo Upload ---
+    function syncHotelPriceFields(changedSource) {
+      const nights = Math.max(1, parseInt(document.getElementById('hotelNightsInput').value, 10) || 1);
+      const rooms = Math.max(1, parseInt(document.getElementById('hotelRoomsInput').value, 10) || 1);
+      const unitEl = document.getElementById('hotelUnitPriceInput');
+      const totalEl = document.getElementById('hotelTotalPriceInput');
+
+      if (changedSource === 'unit') {
+        const unit = Math.max(0, parseFloat(unitEl.value) || 0);
+        totalEl.value = Math.round(unit * nights * rooms * 100) / 100;
+      } else {
+        const total = Math.max(0, parseFloat(totalEl.value) || 0);
+        unitEl.value = Math.round((total / (nights * rooms)) * 100) / 100;
+      }
+    }
+
+    function openHotelModal(hotelId = '') {
+      const modal = document.getElementById('hotelModal');
+      document.getElementById('hotelEditId').value = hotelId;
+
+      if (hotelId) {
+        const h = state.hotels.find(x => x.id === hotelId);
+        if (!h) return;
+        document.getElementById('hotelModalTitle').textContent = '編輯住宿飯店與房型照片';
+        document.getElementById('hotelNameInput').value = h.name || '';
+        document.getElementById('hotelCityInput').value = h.city || '';
+        document.getElementById('hotelRoomTypeInput').value = h.roomType || '';
+        document.getElementById('hotelNightRangeInput').value = h.nightRange || '';
+        document.getElementById('hotelCurrencyInput').value = h.currency || 'TWD';
+        document.getElementById('hotelNightsInput').value = h.nights || 1;
+        document.getElementById('hotelRoomsInput').value = h.rooms || 1;
+        document.getElementById('hotelUnitPriceInput').value = h.unitPrice || 0;
+        document.getElementById('hotelTotalPriceInput').value = Math.round((h.unitPrice || 0) * (h.nights || 1) * (h.rooms || 1) * 100) / 100;
+        document.getElementById('hotelPaymentInput').value = h.paymentMethod || 'credit_tw';
+        document.getElementById('hotelNotesInput').value = h.notes || '';
+        tempHotelModalPhotos = JSON.parse(JSON.stringify(h.photos || []));
+      } else {
+        document.getElementById('hotelModalTitle').textContent = '新增住宿飯店';
+        document.getElementById('hotelForm').reset();
+        document.getElementById('hotelNightsInput').value = 2;
+        document.getElementById('hotelRoomsInput').value = 2;
+        document.getElementById('hotelUnitPriceInput').value = 3500;
+        document.getElementById('hotelTotalPriceInput').value = 14000;
+        tempHotelModalPhotos = [];
+      }
+
+      renderHotelModalPhotoPreviews();
+      modal.classList.remove('hidden');
+    }
+
+    function closeHotelModal() {
+      document.getElementById('hotelModal').classList.add('hidden');
+    }
+
+    function renderHotelModalPhotoPreviews() {
+      const grid = document.getElementById('hotelModalPhotoPreviewGrid');
+      if (tempHotelModalPhotos.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center text-[11px] text-slate-400 py-2">尚未加入房間照片，可從手機相簿或電腦上傳多張照片</div>`;
+        return;
+      }
+      grid.innerHTML = tempHotelModalPhotos.map((p, idx) => `
+        <div class="relative rounded-xl overflow-hidden border border-slate-300 bg-white group">
+          <img src="${p.url}" alt="預覽" class="w-full h-20 object-cover" />
+          <input
+            type="text"
+            value="${escapeHtml(p.caption || '')}"
+            placeholder="照片說明"
+            onchange="tempHotelModalPhotos[${idx}].caption = this.value"
+            class="w-full px-1.5 py-1 text-[10px] border-t border-slate-200 focus:outline-none"
+          />
+          <button
+            type="button"
+            onclick="removeTempHotelPhoto(${idx})"
+            class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center shadow"
+          >✕</button>
+        </div>
+      `).join('');
+    }
+
+    function removeTempHotelPhoto(idx) {
+      tempHotelModalPhotos.splice(idx, 1);
+      renderHotelModalPhotoPreviews();
+    }
+
+    function compressImageFile(file, maxWidth = 800, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let width = img.width;
+            let height = img.height;
+            if (width > maxWidth) {
+              height = Math.round((height * maxWidth) / width);
+              width = maxWidth;
+            }
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleHotelPhotoUpload(event) {
+      const files = Array.from(event.target.files || []);
+      if (files.length === 0) return;
+      showToast('正在壓縮最佳化房間照片...');
+      for (const file of files) {
+        try {
+          const compressedUrl = await compressImageFile(file, 800, 0.72);
+          tempHotelModalPhotos.push({
+            caption: file.name.replace(/\.[^/.]+$/, '') || '房間照片',
+            url: compressedUrl
+          });
+        } catch (err) {
+          console.error('Image compression failed:', err);
+        }
+      }
+      event.target.value = '';
+      renderHotelModalPhotoPreviews();
+      showToast('照片已加入！記得按下方「儲存飯店資料」');
+    }
+
+    function addHotelPhotoByUrl() {
+      const input = document.getElementById('hotelPhotoUrlInput');
+      const url = input.value.trim();
+      if (!url) return;
+      tempHotelModalPhotos.push({ caption: '訂房網房間照片', url });
+      input.value = '';
+      renderHotelModalPhotoPreviews();
+    }
+
+    function saveHotelForm(event) {
+      event.preventDefault();
+      const editId = document.getElementById('hotelEditId').value;
+      const hotelObj = {
+        id: editId || 'hotel-' + Date.now(),
+        name: document.getElementById('hotelNameInput').value.trim(),
+        city: document.getElementById('hotelCityInput').value.trim(),
+        roomType: document.getElementById('hotelRoomTypeInput').value.trim(),
+        nightRange: document.getElementById('hotelNightRangeInput').value.trim(),
+        currency: document.getElementById('hotelCurrencyInput').value,
+        nights: Math.max(1, parseInt(document.getElementById('hotelNightsInput').value, 10) || 1),
+        rooms: Math.max(1, parseInt(document.getElementById('hotelRoomsInput').value, 10) || 1),
+        unitPrice: Math.max(0, parseFloat(document.getElementById('hotelUnitPriceInput').value) || 0),
+        paymentMethod: document.getElementById('hotelPaymentInput').value,
+        notes: document.getElementById('hotelNotesInput').value.trim(),
+        activePhotoIndex: 0,
+        photos: tempHotelModalPhotos
+      };
+
+      if (editId) {
+        const idx = state.hotels.findIndex(x => x.id === editId);
+        if (idx !== -1) state.hotels[idx] = hotelObj;
+      } else {
+        state.hotels.push(hotelObj);
+      }
+
+      saveState();
+      closeHotelModal();
+      renderAll();
+    }
+
+    function adjustHotelCount(hotelId, field, delta) {
+      const hotel = state.hotels.find(h => h.id === hotelId);
+      if (!hotel) return;
+      hotel[field] = Math.max(1, (Number(hotel[field]) || 1) + delta);
+      saveState();
+      renderAll();
+    }
+
+    function selectHotelPhoto(hotelId, photoIdx) {
+      const hotel = state.hotels.find(h => h.id === hotelId);
+      if (!hotel) return;
+      hotel.activePhotoIndex = photoIdx;
+      saveState(true);
+      renderHotels();
+      hydrateIcons();
+    }
+
+    function deleteHotel(hotelId) {
+      state.hotels = state.hotels.filter(h => h.id !== hotelId);
+      saveState();
+      renderAll();
+    }
+
+    // --- Fixed Items Modal ---
+    function openFixedModal(id = '') {
+      document.getElementById('fixedEditId').value = id;
+      if (id) {
+        const item = state.fixedItems.find(x => x.id === id);
+        if (!item) return;
+        document.getElementById('fixedModalTitle').textContent = '編輯機票 / 固定項目';
+        document.getElementById('fixedNameInput').value = item.name;
+        document.getElementById('fixedCurrencyInput').value = item.currency;
+        document.getElementById('fixedUnitPriceInput').value = item.unitPrice;
+        document.getElementById('fixedQtyInput').value = item.qty;
+        document.getElementById('fixedPaymentInput').value = item.paymentMethod || 'credit_tw';
+        document.getElementById('fixedNoteInput').value = item.note || '';
+      } else {
+        document.getElementById('fixedModalTitle').textContent = '新增機票 / 固定項目';
+        document.getElementById('fixedForm').reset();
+        document.getElementById('fixedQtyInput').value = state.travelerCount;
+      }
+      document.getElementById('fixedModal').classList.remove('hidden');
+    }
+
+    function closeFixedModal() {
+      document.getElementById('fixedModal').classList.add('hidden');
+    }
+
+    function saveFixedForm(event) {
+      event.preventDefault();
+      const editId = document.getElementById('fixedEditId').value;
+      const obj = {
+        id: editId || 'fix-' + Date.now(),
+        name: document.getElementById('fixedNameInput').value.trim(),
+        currency: document.getElementById('fixedCurrencyInput').value,
+        unitPrice: Math.max(0, parseFloat(document.getElementById('fixedUnitPriceInput').value) || 0),
+        qty: Math.max(1, parseInt(document.getElementById('fixedQtyInput').value, 10) || 1),
+        paymentMethod: document.getElementById('fixedPaymentInput').value,
+        note: document.getElementById('fixedNoteInput').value.trim()
+      };
+      if (editId) {
+        const idx = state.fixedItems.findIndex(x => x.id === editId);
+        if (idx !== -1) state.fixedItems[idx] = obj;
+      } else {
+        state.fixedItems.push(obj);
+      }
+      saveState();
+      closeFixedModal();
+      renderAll();
+    }
+
+    function deleteFixedItem(id) {
+      state.fixedItems = state.fixedItems.filter(x => x.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    // --- Charter Car Modal ---
+    function openCharterModal(id = '') {
+      document.getElementById('charterEditId').value = id;
+      if (id) {
+        const item = state.charterItems.find(x => x.id === id);
+        if (!item) return;
+        document.getElementById('charterModalTitle').textContent = '編輯包車 / 專車接送';
+        document.getElementById('charterNameInput').value = item.name;
+        document.getElementById('charterVehicleInput').value = item.vehicle || '';
+        document.getElementById('charterCurrencyInput').value = item.currency;
+        document.getElementById('charterUnitPriceInput').value = item.unitPrice;
+        document.getElementById('charterQtyInput').value = item.qty;
+        document.getElementById('charterPaymentInput').value = item.paymentMethod || 'cash_cny';
+        document.getElementById('charterNoteInput').value = item.note || '';
+      } else {
+        document.getElementById('charterModalTitle').textContent = '新增包車 / 專車接送';
+        document.getElementById('charterForm').reset();
+      }
+      document.getElementById('charterModal').classList.remove('hidden');
+    }
+
+    function closeCharterModal() {
+      document.getElementById('charterModal').classList.add('hidden');
+    }
+
+    function saveCharterForm(event) {
+      event.preventDefault();
+      const editId = document.getElementById('charterEditId').value;
+      const obj = {
+        id: editId || 'charter-' + Date.now(),
+        name: document.getElementById('charterNameInput').value.trim(),
+        vehicle: document.getElementById('charterVehicleInput').value.trim(),
+        currency: document.getElementById('charterCurrencyInput').value,
+        unitPrice: Math.max(0, parseFloat(document.getElementById('charterUnitPriceInput').value) || 0),
+        qty: Math.max(1, parseInt(document.getElementById('charterQtyInput').value, 10) || 1),
+        paymentMethod: document.getElementById('charterPaymentInput').value,
+        note: document.getElementById('charterNoteInput').value.trim()
+      };
+      if (editId) {
+        const idx = state.charterItems.findIndex(x => x.id === editId);
+        if (idx !== -1) state.charterItems[idx] = obj;
+      } else {
+        state.charterItems.push(obj);
+      }
+      saveState();
+      closeCharterModal();
+      renderAll();
+    }
+
+    function deleteCharterItem(id) {
+      state.charterItems = state.charterItems.filter(x => x.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    // --- Itinerary & Spots ---
+    function selectDayTab(idx) {
+      state.activeDayIndex = idx;
+      saveState(true);
+      renderItinerary();
+      hydrateIcons();
+    }
+
+    function addDayTab() {
+      const nextNum = state.days.length + 1;
+      state.days.push({
+        dayLabel: `Day ${nextNum}`,
+        dateTitle: `第 ${nextNum} 天自由探索行程`,
+        hotelId: state.hotels[0] ? state.hotels[0].id : '',
+        spots: []
+      });
+      state.activeDayIndex = state.days.length - 1;
+      saveState();
+      renderAll();
+    }
+
+    function deleteCurrentDay() {
+      if (state.days.length <= 1) return;
+      state.days.splice(state.activeDayIndex, 1);
+      state.days.forEach((d, i) => { d.dayLabel = `Day ${i + 1}`; });
+      state.activeDayIndex = Math.max(0, state.activeDayIndex - 1);
+      saveState();
+      renderAll();
+    }
+
+    function updateDayTitle(val) {
+      state.days[state.activeDayIndex].dateTitle = val;
+      saveState();
+    }
+
+    function updateDayHotel(hotelId) {
+      state.days[state.activeDayIndex].hotelId = hotelId;
+      saveState();
+      renderItinerary();
+      hydrateIcons();
+    }
+
+    function openSpotModal(spotId = '') {
+      document.getElementById('spotEditId').value = spotId;
+      const activeDay = state.days[state.activeDayIndex];
+      if (spotId) {
+        const sp = (activeDay.spots || []).find(x => x.id === spotId);
+        if (!sp) return;
+        document.getElementById('spotModalTitle').textContent = '編輯行程景點 / 餐飲';
+        document.getElementById('spotTimeInput').value = sp.time || '10:00';
+        document.getElementById('spotNameInput').value = sp.name || '';
+        document.getElementById('spotCategoryInput').value = sp.category || '景點門票';
+        document.getElementById('spotReservationInput').value = sp.reservation || 'none';
+        document.getElementById('spotCurrencyInput').value = sp.currency || 'CNY';
+        document.getElementById('spotCostInput').value = sp.cost || 0;
+        document.getElementById('spotPaymentInput').value = sp.paymentMethod || 'mobile_cn';
+        document.getElementById('spotNoteInput').value = sp.note || '';
+      } else {
+        document.getElementById('spotModalTitle').textContent = '新增行程景點 / 餐飲';
+        document.getElementById('spotForm').reset();
+        document.getElementById('spotTimeInput').value = '10:00';
+      }
+      document.getElementById('spotModal').classList.remove('hidden');
+    }
+
+    function closeSpotModal() {
+      document.getElementById('spotModal').classList.add('hidden');
+    }
+
+    function saveSpotForm(event) {
+      event.preventDefault();
+      const editId = document.getElementById('spotEditId').value;
+      const activeDay = state.days[state.activeDayIndex];
+      if (!Array.isArray(activeDay.spots)) activeDay.spots = [];
+
+      const spotObj = {
+        id: editId || 'sp-' + Date.now(),
+        time: document.getElementById('spotTimeInput').value || '10:00',
+        name: document.getElementById('spotNameInput').value.trim(),
+        category: document.getElementById('spotCategoryInput').value,
+        reservation: document.getElementById('spotReservationInput').value,
+        currency: document.getElementById('spotCurrencyInput').value,
+        cost: Math.max(0, parseFloat(document.getElementById('spotCostInput').value) || 0),
+        paymentMethod: document.getElementById('spotPaymentInput').value,
+        note: document.getElementById('spotNoteInput').value.trim()
+      };
+
+      if (editId) {
+        const idx = activeDay.spots.findIndex(x => x.id === editId);
+        if (idx !== -1) activeDay.spots[idx] = spotObj;
+      } else {
+        activeDay.spots.push(spotObj);
+      }
+
+      saveState();
+      closeSpotModal();
+      renderAll();
+    }
+
+    function moveSpot(idx, direction) {
+      const spots = state.days[state.activeDayIndex].spots;
+      const target = idx + direction;
+      if (target < 0 || target >= spots.length) return;
+      const temp = spots[idx];
+      spots[idx] = spots[target];
+      spots[target] = temp;
+      saveState();
+      renderAll();
+    }
+
+    function deleteSpot(spotId) {
+      const activeDay = state.days[state.activeDayIndex];
+      activeDay.spots = (activeDay.spots || []).filter(x => x.id !== spotId);
+      saveState();
+      renderAll();
+    }
+
+    // --- Lightbox & Confirm Dialog ---
+    function openLightbox(hotelId, photoIdx) {
+      const hotel = state.hotels.find(h => h.id === hotelId);
+      if (!hotel) return;
+      const photos = hotel.photos && hotel.photos.length > 0
+        ? hotel.photos
+        : [{ caption: hotel.name, url: createRoomIllustrationDataUri(hotel.name, '#4f46e5') }];
+      const p = photos[photoIdx] || photos[0];
+      document.getElementById('lightboxImage').src = p.url;
+      document.getElementById('lightboxCaption').textContent = `${hotel.name} — ${p.caption || '房間照片'}`;
+      document.getElementById('lightboxModal').classList.remove('hidden');
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightboxModal').classList.add('hidden');
+    }
+
+    function openConfirmModal(actionType) {
+      const modal = document.getElementById('confirmModal');
+      const titleEl = document.getElementById('confirmModalTitle');
+      const msgEl = document.getElementById('confirmModalMessage');
+      const btn = document.getElementById('confirmModalActionBtn');
+
+      if (actionType === 'clear') {
+        titleEl.textContent = '清空所有範例資料？';
+        msgEl.textContent = '將清除目前的機票、飯店、包車與行程，讓您從空白開始填寫自己的旅遊規劃。';
+        btn.className = 'px-4 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl';
+        btn.onclick = () => {
+          state = {
+            tripTitle: '我的中國自由行規劃',
+            exchangeRate: state.exchangeRate,
+            travelerCount: state.travelerCount,
+            include3PercentFee: state.include3PercentFee,
+            activeDayIndex: 0,
+            fixedItems: [],
+            hotels: [],
+            charterItems: [],
+            days: [{ dayLabel: 'Day 1', dateTitle: '第一天行程', hotelId: '', spots: [] }]
+          };
+          saveState();
+          closeConfirmModal();
+          renderAll();
+          showToast('已清空範例，開始建立您的專屬行程！');
+        };
+      } else {
+        titleEl.textContent = '還原預設示範行程？';
+        msgEl.textContent = '將載入「上海＋杭州 5天4夜」示範資料，覆蓋目前的編輯內容。';
+        btn.className = 'px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl';
+        btn.onclick = () => {
+          state = getDefaultState();
+          saveState();
+          closeConfirmModal();
+          renderAll();
+          showToast('已載入示範行程');
+        };
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+    }
+
+    // --- Export JSON Backup, Import JSON, and Export PDF ---
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${state.tripTitle || 'china_trip'}_備份.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('已下載 JSON 完整備份檔（含房間照片）');
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          state = normalizeLoadedState(parsed);
+          saveState();
+          renderAll();
+          showToast('備份檔案還原成功！');
+        } catch (err) {
+          showToast('檔案格式錯誤，請選擇正確的 JSON 備份檔', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function exportTripPDF() {
+      const totals = computeAllTotals();
+      const printWin = window.open('', '_blank');
+      if (!printWin) {
+        showToast('請允許瀏覽器開啟彈出視窗以產生 PDF 手冊', 'error');
+        return;
+      }
+
+      const hotelsHtml = state.hotels.map(h => {
+        const totalNative = h.unitPrice * h.nights * h.rooms;
+        const twd = toTwd(totalNative, h.currency);
+        const cny = toCny(totalNative, h.currency);
+        const imgTag = (h.photos && h.photos[0])
+          ? `<img src="${h.photos[0].url}" style="width:160px;height:110px;object-fit:cover;border-radius:10px;border:1px solid #cbd5e1;" />`
+          : '';
+        return `
+          <div style="display:flex;gap:14px;border:1px solid #cbd5e1;border-radius:12px;padding:12px;margin-bottom:10px;break-inside:avoid;">
+            ${imgTag}
+            <div style="flex:1;">
+              <div style="font-size:15px;font-weight:bold;">${escapeHtml(h.name)} <span style="font-size:12px;color:#0f766e;">(${escapeHtml(h.city || '')})</span></div>
+              <div style="font-size:12px;color:#475569;margin:4px 0;">房型：${escapeHtml(h.roomType || '標準房')} ｜ ${h.nights} 晚 × ${h.rooms} 間</div>
+              <div style="font-size:13px;font-weight:bold;color:#1e293b;">總房價：${formatTwd(twd)} (${formatCny(cny)}) ｜ 一晚一間：${h.currency === 'TWD' ? formatTwd(h.unitPrice) : formatCny(h.unitPrice)}</div>
+              <div style="font-size:11px;color:#64748b;margin-top:4px;">${escapeHtml(h.notes || '')}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const daysHtml = state.days.map(d => {
+        const rows = (d.spots || []).map((sp, i) => `
+          <tr>
+            <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;">${i + 1}</td>
+            <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;font-weight:bold;">${escapeHtml(sp.time)}</td>
+            <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;"><strong>${escapeHtml(sp.name)}</strong><br><span style="font-size:11px;color:#64748b;">${escapeHtml(sp.note || '')}</span></td>
+            <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;text-align:right;">${sp.currency === 'CNY' ? formatCny(sp.cost) : formatTwd(sp.cost)}</td>
+          </tr>
+        `).join('');
+        return `
+          <div style="margin-bottom:16px;break-inside:avoid;">
+            <h3 style="background:#f1f5f9;padding:8px 12px;border-radius:8px;font-size:14px;margin:0 0 6px 0;">${escapeHtml(d.dayLabel)}：${escapeHtml(d.dateTitle)}</h3>
+            <table style="width:100%;border-collapse:collapse;font-size:12px;">
+              <thead>
+                <tr style="background:#f8fafc;text-align:left;color:#475569;">
+                  <th style="padding:6px 8px;width:30px;">#</th>
+                  <th style="padding:6px 8px;width:60px;">時間</th>
+                  <th style="padding:6px 8px;">景點與備註</th>
+                  <th style="padding:6px 8px;width:90px;text-align:right;">預估費用</th>
+                </tr>
+              </thead>
+              <tbody>${rows || '<tr><td colspan="4" style="padding:8px;color:#94a3b8;">無安排景點</td></tr>'}</tbody>
+            </table>
+          </div>
+        `;
+      }).join('');
+
+      printWin.document.write(`
+        <!DOCTYPE html>
+        <html lang="zh-Hant">
+        <head>
+          <meta charset="UTF-8" />
+          <title>${escapeHtml(state.tripTitle)} - 旅遊手冊</title>
+          <style>
+            body { font-family: 'Noto Sans TC', sans-serif; color: #0f172a; padding: 24px; max-width: 820px; margin: 0 auto; }
+            h1 { font-size: 22px; margin-bottom: 6px; }
+            h2 { font-size: 16px; border-left: 4px solid #0d9488; padding-left: 10px; margin: 20px 0 10px; }
+            .summary-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px; display: flex; justify-content: space-between; font-size: 13px; }
+          </style>
+        </head>
+        <body>
+          <h1>${escapeHtml(state.tripTitle)}</h1>
+          <p style="font-size:12px;color:#64748b;margin-top:0;">匯率基準：1 CNY = ${state.exchangeRate} TWD ｜ 分攤人數：${state.travelerCount} 人</p>
+          <div class="summary-box">
+            <div><strong>整趟預估總花費：</strong>${formatTwd(totals.grandTotalTwd)} (${formatCny(totals.grandTotalCny)})</div>
+            <div><strong>每人平均分攤：</strong>${formatTwd(totals.perPersonTwd)} / 人</div>
+            <div><strong>需換人民幣現金：</strong>${formatCny((totals.paymentTotalsTwd.cash_cny || 0) / state.exchangeRate)}</div>
+          </div>
+          <h2>住宿飯店與房型明細</h2>
+          ${hotelsHtml || '<p style="font-size:12px;color:#94a3b8;">無住宿資料</p>'}
+          <h2>每日行程路線表</h2>
+          ${daysHtml}
+          <script>window.onload = function() { setTimeout(function() { window.print(); }, 350); };<\/script>
+        </body>
+        </html>
+      `);
+      printWin.document.close();
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    let toastTimer = null;
+    function showToast(msg, type = 'ok') {
+      const banner = document.getElementById('toastBanner');
+      const textEl = document.getElementById('toastMessage');
+      textEl.textContent = msg;
+      banner.classList.remove('hidden', 'bg-slate-900', 'bg-rose-700');
+      banner.classList.add(type === 'error' ? 'bg-rose-700' : 'bg-slate-900');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 3200);
+    }
+
+    // =========================================================================
+    // 7. INITIALIZE ON LOAD
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      document.getElementById('tripTitleInput').addEventListener('input', (e) => {
+        state.tripTitle = e.target.value;
+        saveState(true);
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeLightbox();
+          closeHotelModal();
+          closeFixedModal();
+          closeCharterModal();
+          closeSpotModal();
+          closeConfirmModal();
+        }
+      });
+
+      renderAll();
+
+      const hash = window.location.hash || '';
+      if (!hash.startsWith('#trip=')) {
+        const idbState = await loadFromIDB();
+        if (idbState) {
+          state = normalizeLoadedState(idbState);
+          renderAll();
+        }
+      }
+    });
+  </script>
+</body>
+</html>
